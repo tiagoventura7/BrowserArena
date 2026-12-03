@@ -140,10 +140,12 @@ jobs:
           - arch: arm64
             cef: macosarm64
             name: AppleSilicon
+            runner: macos-latest
           - arch: x86_64
             cef: macosx64
             name: Intel
-    runs-on: macos-latest
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -193,14 +195,12 @@ jobs:
             ../build/Release/test_host ../build/Release/BrowserArena.bundle/Contents/MacOS/BrowserArena 640 360 smoke.txt
 
       - name: Smoke test (real Chromium engine)
-        if: matrix.arch == 'arm64'
         run: |
           set -euo pipefail
           cd tests
           ../build/Release/test_host ../build/Release/BrowserArena.bundle/Contents/MacOS/BrowserArena 640 360 cef_smoke.txt
 
-      - name: Engine test (real Chromium engine, Rosetta for Intel)
-        continue-on-error: ${{ matrix.arch != 'arm64' }}
+      - name: Engine test (real Chromium engine)
         run: |
           set -euo pipefail
           BROWSER_ARENA_ENGINE="$PWD/build/Release/BrowserArena.bundle/Contents/Resources/BrowserArenaEngine.app/Contents/MacOS/BrowserArenaEngine" \
