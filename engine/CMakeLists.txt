@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.21)
 #   cmake -S engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCEF_ROOT=third_party/cef -DPROJECT_ARCH=arm64
 #   cmake --build build-engine
 #
-# Windows: -G "Visual Studio 17 2022" -A x64, then --config Release.
+# Windows: cmake -S engine -B build-engine -A x64 -DCEF_ROOT=third_party/cef, then --config Release.
 
 project(BrowserArenaEngine LANGUAGES C CXX)
 if(APPLE)
@@ -30,6 +30,8 @@ list(APPEND CMAKE_MODULE_PATH "${CEF_ROOT}/cmake")
 find_package(CEF REQUIRED)
 add_subdirectory(${CEF_LIBCEF_DLL_WRAPPER_PATH} libcef_dll_wrapper)
 PRINT_CEF_CONFIG()
+SET_CEF_TARGET_OUT_DIR()
+message(STATUS "Engine output: ${CEF_TARGET_OUT_DIR}")
 
 set(BA_ENGINE_SRCS
     src/Engine.cpp

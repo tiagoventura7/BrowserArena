@@ -91,7 +91,7 @@ jobs:
 
       - name: Build engine
         run: |
-          cmake -S engine -B build-engine -G "Visual Studio 17 2022" -A x64 -DCEF_ROOT=third_party/cef
+          cmake -S engine -B build-engine -A x64 -DCEF_ROOT=third_party/cef
           cmake --build build-engine --config Release
 
       - name: Package
