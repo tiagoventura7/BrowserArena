@@ -1,0 +1,236 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Create a release with this tag (e.g. v1.0.0). Tags with '-' become pre-releases."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Linux: plugin + IPC tests with the fake engine, then the real Chromium engine end to end.
+  # (Resolume does not exist on Linux; this only tests the code.)
+  # ---------------------------------------------------------------------------
+  linux-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libglew-dev libegl-dev libgl-dev mesa-utils libegl-mesa0 xvfb \
+            libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libxkbcommon0 libxcomposite1 libxdamage1 \
+            libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 libxshmfence1 libdrm2 libxfixes3 libdbus-1-3
+      - name: Build plugin + tests
+        run: cmake -S . -B build -G Ninja -DBA_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release && cmake --build build
+      - name: Unit tests
+        run: build/unit_tests
+      - name: Smoke test (fake engine)
+        run: |
+          set -euo pipefail
+          cd tests
+          BROWSER_ARENA_ENGINE=$PWD/../build/fake_engine EGL_PLATFORM=surfaceless \
+            ../build/test_host ../build/BrowserArena.so 640 360 smoke.txt
+          cat /tmp/BrowserArena.log
+      - name: Fetch CEF
+        id: cef
+        run: python3 tools/fetch_cef.py --platform linux64 --out third_party/cef
+      - name: Build engine
+        run: |
+          cmake -S engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCEF_ROOT=third_party/cef
+          cmake --build build-engine
+      - name: Smoke test (real Chromium engine)
+        run: |
+          set -euo pipefail
+          cd tests
+          export BROWSER_ARENA_ENGINE=$PWD/../build-engine/Release/BrowserArenaEngine
+          export BA_ENGINE_ARGS="--disable-gpu --no-sandbox --disable-dev-shm-usage"
+          export EGL_PLATFORM=surfaceless
+          xvfb-run -a ../build/test_host ../build/BrowserArena.so 640 360 cef_smoke.txt
+      - name: Logs
+        if: always()
+        run: |
+          cat /tmp/BrowserArena.log || true
+          cat /tmp/BrowserArenaEngine.log || true
+          tail -50 /tmp/BrowserArenaEngine-cef.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-test-shots
+          path: tests/*.ppm
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Windows
+  # ---------------------------------------------------------------------------
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build plugin + tests
+        run: |
+          cmake -S . -B build -A x64 -DBA_BUILD_TESTS=ON
+          cmake --build build --config Release
+
+      - name: Unit tests
+        run: build/Release/unit_tests.exe
+
+      - name: Fetch CEF
+        id: cef
+        run: python tools/fetch_cef.py --platform windows64 --out third_party/cef
+
+      - name: Build engine
+        run: |
+          cmake -S engine -B build-engine -G "Visual Studio 17 2022" -A x64 -DCEF_ROOT=third_party/cef
+          cmake --build build-engine --config Release
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pkg/BrowserArenaEngine
+          cp build/Release/BrowserArena.dll pkg/
+          cp -R build-engine/Release/. pkg/BrowserArenaEngine/
+          rm -f pkg/BrowserArenaEngine/*.pdb pkg/BrowserArenaEngine/*.lib pkg/BrowserArenaEngine/*.exp pkg/BrowserArenaEngine/*.ilk
+          cp packaging/windows/Instalar.bat pkg/
+          cp README.md pkg/LEIA-ME.md
+          cp THIRD_PARTY_NOTICES.md pkg/
+          cp third_party/cef/LICENSE.txt pkg/CEF_LICENSE.txt
+          ls -la pkg pkg/BrowserArenaEngine
+          cd pkg && 7z a -tzip -mx=7 ../BrowserArena-Windows.zip . > /dev/null
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BrowserArena-Windows
+          path: BrowserArena-Windows.zip
+
+  # ---------------------------------------------------------------------------
+  # macOS: one package per CPU (Chromium is ~250 MB per architecture). The plugin itself is universal.
+  # ---------------------------------------------------------------------------
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            cef: macosarm64
+            name: AppleSilicon
+          - arch: x86_64
+            cef: macosx64
+            name: Intel
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: brew list ninja >/dev/null 2>&1 || brew install ninja
+
+      - name: Build plugin (universal) + tests
+        run: |
+          cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DBA_BUILD_TESTS=ON
+          cmake --build build --config Release
+
+      - name: Fetch CEF
+        id: cef
+        run: python3 tools/fetch_cef.py --platform ${{ matrix.cef }} --out third_party/cef
+
+      - name: Build engine
+        run: |
+          cmake -S engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCEF_ROOT=third_party/cef \
+            -DPROJECT_ARCH=${{ matrix.arch }} -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}
+          cmake --build build-engine
+
+      - name: Assemble + sign (ad-hoc)
+        run: |
+          set -euo pipefail
+          B=build/Release/BrowserArena.bundle
+          E=build-engine/Release/BrowserArenaEngine.app
+          mkdir -p "$B/Contents/Resources"
+          rm -rf "$B/Contents/Resources/BrowserArenaEngine.app"
+          cp -R "$E" "$B/Contents/Resources/"
+          E="$B/Contents/Resources/BrowserArenaEngine.app"
+          # Inside out: framework, helpers, engine app, plugin bundle.
+          codesign --force --sign - "$E/Contents/Frameworks/Chromium Embedded Framework.framework"
+          for h in "$E"/Contents/Frameworks/*Helper*.app; do codesign --force --sign - "$h"; done
+          codesign --force --sign - "$E"
+          codesign --force --sign - "$B"
+          codesign --verify --deep --strict "$B" && echo "signature OK"
+          lipo -info "$B/Contents/MacOS/BrowserArena"
+          lipo -info "$E/Contents/MacOS/BrowserArenaEngine"
+          du -sh "$B"
+
+      - name: Tests
+        run: |
+          set -euo pipefail
+          build/Release/unit_tests
+          cd tests
+          BROWSER_ARENA_ENGINE=$PWD/../build/Release/fake_engine \
+            ../build/Release/test_host ../build/Release/BrowserArena.bundle/Contents/MacOS/BrowserArena 640 360 smoke.txt
+
+      - name: Smoke test (real Chromium engine)
+        if: matrix.arch == 'arm64'
+        run: |
+          set -euo pipefail
+          cd tests
+          ../build/Release/test_host ../build/Release/BrowserArena.bundle/Contents/MacOS/BrowserArena 640 360 cef_smoke.txt
+
+      - name: Logs
+        if: always()
+        run: |
+          cat ~/Library/Logs/BrowserArena.log || true
+          cat ~/Library/Logs/BrowserArenaEngine.log || true
+          tail -50 ~/Library/Logs/BrowserArenaEngine-cef.log || true
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p pkg
+          cp -R build/Release/BrowserArena.bundle pkg/
+          cp packaging/macos/Instalar.command pkg/
+          cp README.md pkg/LEIA-ME.md
+          cp THIRD_PARTY_NOTICES.md pkg/
+          cp third_party/cef/LICENSE.txt pkg/CEF_LICENSE.txt
+          ditto -c -k --keepParent pkg BrowserArena-macOS-${{ matrix.name }}.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BrowserArena-macOS-${{ matrix.name }}
+          path: BrowserArena-macOS-${{ matrix.name }}.zip
+
+  # ---------------------------------------------------------------------------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+    needs: [windows, macos, linux-tests]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: BrowserArena-*
+          merge-multiple: true
+
+      - name: Create release (tags with "-" become pre-releases)
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          if [ -z "$tag" ]; then tag="${GITHUB_REF_NAME}"; fi
+          flags=""
+          if [[ "$tag" == *-* ]]; then flags="--prerelease"; fi
+          notes="release-notes/${tag}.md"
+          if [ -f "$notes" ]; then flags="$flags --notes-file $notes"; else flags="$flags --generate-notes"; fi
+          gh release create "$tag" dist/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Browser Arena ${tag#v}" $flags

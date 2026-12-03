@@ -1,0 +1,36 @@
+# End-to-end test with tests/fake_engine (run from the tests folder, see .github/workflows/build.yml).
+# Parameter indices: 0 URL, 1 Local File, 2 Reload, 3 Auto Reload, 4 Resolution, 5 Fit, 6 Zoom, 7 Scroll,
+# 8 FPS, 9 Transparent, 10 Sound, 11 Hide Scrollbars, 12 Custom CSS, 13 JavaScript, 14 Restart Browser
+params
+text 0 fake:xff0000
+waitfor 320 180 255 0 0 2 15
+expect 2 2 0 0 0 2
+# Reload event -> the fake engine shows the reload counter in green at the top-left corner
+set 2 1
+run 0.1
+set 2 0
+waitfor 2 2 0 40 0 2 5
+text 0 fake:x00ff00
+waitfor 320 180 0 255 0 2 5
+# Square page (1080 x 1080) in a 16:9 viewport with "Fit" -> transparent bars left and right
+set 4 9
+waitfor 20 180 0 0 0 2 5
+expect 320 180 0 255 0 2
+# "Fill" -> no bars
+set 5 2
+waitfor 20 180 0 255 0 2 5
+set 5 1
+set 4 0
+# Engine crash -> automatic restart
+text 0 fake:crash
+run 1
+text 0 fake:x0000ff
+waitfor 320 180 0 0 255 2 20
+# "Restart Browser" event
+set 14 1
+run 0.1
+set 14 0
+waitfor 320 180 0 0 255 2 10
+text 0 fake:transparent
+waitfor 320 180 0 0 0 2 5
+shot smoke.ppm

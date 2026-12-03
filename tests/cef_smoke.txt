@@ -1,0 +1,22 @@
+# End-to-end test with the real BrowserArenaEngine (Chromium). Pages are data: URLs, no network needed.
+# Parameter indices: 0 URL, 1 Local File, 2 Reload, 3 Auto Reload, 4 Resolution, 5 Fit, 6 Zoom, 7 Scroll,
+# 8 FPS, 9 Transparent, 10 Sound, 11 Hide Scrollbars, 12 Custom CSS, 13 JavaScript, 14 Restart Browser
+params
+text 0 data:text/html,<body style="margin:0;background:%23ff0000"></body>
+waitfor 320 180 255 0 0 3 60
+text 0 data:text/html,<body style="margin:0;background:%2300ff00"></body>
+waitfor 320 180 0 255 0 3 20
+# Custom CSS is injected into the page
+text 12 body{background:#0000ff!important}
+waitfor 320 180 0 0 255 3 20
+text 12
+# JavaScript runs in the page
+text 13 document.body.style.background='#ffff00'
+waitfor 320 180 255 255 0 3 20
+text 13
+# Transparent background
+text 0 data:text/html,<body style="margin:0"><div style="width:100px;height:100px;background:%23ffffff"></div></body>
+set 9 1
+waitfor 320 180 0 0 0 3 30
+expect 50 50 255 255 255 3
+shot cef_smoke.ppm
