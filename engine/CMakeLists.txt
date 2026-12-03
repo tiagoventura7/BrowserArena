@@ -11,6 +11,9 @@ cmake_minimum_required(VERSION 3.21)
 project(BrowserArenaEngine LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJCXX)
+    # CEF's headers need C++20; CEF only sets the flag for C++ sources, not Objective-C++.
+    set(CMAKE_OBJCXX_STANDARD 20)
+    set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 endif()
 
 set(BA_VERSION_STRING "1.0.0")
