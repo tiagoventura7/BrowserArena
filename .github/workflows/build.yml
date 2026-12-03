@@ -56,6 +56,7 @@ jobs:
           export BA_ENGINE_ARGS="--disable-gpu --no-sandbox --disable-dev-shm-usage"
           export EGL_PLATFORM=surfaceless
           xvfb-run -a ../build/test_host ../build/BrowserArena.so 640 360 cef_smoke.txt
+          xvfb-run -a ../build/engine_probe
       - name: Logs
         if: always()
         run: |
@@ -93,6 +94,20 @@ jobs:
         run: |
           cmake -S engine -B build-engine -A x64 -DCEF_ROOT=third_party/cef
           cmake --build build-engine --config Release
+
+      - name: Engine test (real Chromium engine)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BROWSER_ARENA_ENGINE="$PWD/build-engine/Release/BrowserArenaEngine.exe" build/Release/engine_probe.exe
+
+      - name: Logs
+        if: always()
+        shell: bash
+        run: |
+          cat "$TEMP/BrowserArena.log" || true
+          cat "$TEMP/BrowserArenaEngine.log" || true
+          tail -50 "$TEMP/BrowserArenaEngine-cef.log" || true
 
       - name: Package
         shell: bash
@@ -183,6 +198,13 @@ jobs:
           set -euo pipefail
           cd tests
           ../build/Release/test_host ../build/Release/BrowserArena.bundle/Contents/MacOS/BrowserArena 640 360 cef_smoke.txt
+
+      - name: Engine test (real Chromium engine, Rosetta for Intel)
+        continue-on-error: ${{ matrix.arch != 'arm64' }}
+        run: |
+          set -euo pipefail
+          BROWSER_ARENA_ENGINE="$PWD/build/Release/BrowserArena.bundle/Contents/Resources/BrowserArenaEngine.app/Contents/MacOS/BrowserArenaEngine" \
+            build/Release/engine_probe
 
       - name: Logs
         if: always()
