@@ -1,12 +1,24 @@
 # Browser Arena
 
+![Browser Arena: lower third em HTML com fundo transparente sobre o palco](docs/images/hero.png)
+
 Plugin FFGL para o **Resolume Arena / Avenue** (Windows e macOS) que mostra uma **página web ao vivo** como
 fonte de vídeo: sites, overlays HTML (placares, lower thirds, relógios), dashboards, VDO.Ninja, ficheiros HTML
 locais, SVG, imagens e PDF.
 
+<p align="center">
+  <img src="docs/images/transparency.png" width="49%" alt="Overlay HTML com fundo transparente: canal alfa e resultado na composição">
+  <img src="docs/images/dashboard.png" width="49%" alt="Página opaca: contagem decrescente e painel do evento">
+</p>
+
+*Todas as imagens foram renderizadas pelo próprio plugin a partir das páginas de demonstração em
+[`docs/demo`](docs/demo) (o palco de fundo também é uma página HTML).*
+
 Por dentro usa o **Chromium** (Chromium Embedded Framework) num processo à parte, o *BrowserArenaEngine*, que
 desenha a página fora do ecrã e passa as imagens ao plugin por memória partilhada. Se uma página bloquear ou
 rebentar, o Resolume continua a funcionar e o motor é reiniciado sozinho.
+
+![Como funciona: página web → Chromium (processo à parte) → memória partilhada → plugin FFGL no Resolume](docs/images/how-it-works.png)
 
 ## Instalação
 
