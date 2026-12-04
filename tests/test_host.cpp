@@ -4,7 +4,7 @@
 //
 // Script commands (one per line, '#' = comment):
 //   set <param index> <float>      text <param index> <utf-8 text...>
-//   bpm <bpm> <bar seconds offset>  run <seconds>          shot <out.ppm>
+//   bpm <bpm> <bar seconds offset>  run <seconds>          shot <out.ppm|out.pam>
 //   params                          (prints every parameter's name, type and display value)
 //   expect <x> <y> <r> <g> <b> <tol>              pixel (top-left origin, 0-255, premultiplied) must match
 //   waitfor <x> <y> <r> <g> <b> <tol> <timeout s> renders frames until the pixel matches (fails on timeout)
@@ -244,7 +244,16 @@ int main( int argc, char** argv )
 			glBindFramebuffer( GL_FRAMEBUFFER, fbo );
 			glReadPixels( 0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, img.data() );
 			FILE* f = std::fopen( out.c_str(), "wb" );
-			if( f )
+			bool pam = out.size() > 4 && out.compare( out.size() - 4, 4, ".pam" ) == 0;
+			if( f && pam )
+			{
+				// RGBA as the plugin outputs it (premultiplied alpha), top row first.
+				std::fprintf( f, "P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", W, H );
+				for( int y = H - 1; y >= 0; --y )
+					std::fwrite( &img[ (size_t)y * W * 4 ], 1, (size_t)W * 4, f );
+				std::fclose( f );
+			}
+			else if( f )
 			{
 				std::fprintf( f, "P6 %d %d 255\n", W, H );
 				for( int y = H - 1; y >= 0; --y )

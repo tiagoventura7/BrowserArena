@@ -1,0 +1,20 @@
+# Renders the README demo pages through the real plugin + engine (see .github/workflows/docs.yml).
+# @DEMO@ is replaced by the absolute path of docs/demo, @OUT@ by the output folder.
+# Parameter indices: 0 URL, 9 Transparent
+set 9 1
+text 0 @DEMO@/lower-third.html
+run 6
+shot @OUT@/lower-third.pam
+text 0 @DEMO@/scoreboard.html
+run 4
+shot @OUT@/scoreboard.pam
+set 9 0
+text 0 @DEMO@/stage.html
+run 6
+shot @OUT@/stage.pam
+text 0 @DEMO@/dashboard.html
+run 4
+shot @OUT@/dashboard.pam
+text 0 @DEMO@/diagram.html
+run 4
+shot @OUT@/diagram.pam

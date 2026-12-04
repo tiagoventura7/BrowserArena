@@ -1,0 +1,5 @@
+@font-face { font-family: "DM Sans"; src: url("fonts/DMSans.ttf") format("truetype"); font-weight: 100 1000; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { font-family: "DM Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+.num { font-variant-numeric: tabular-nums; }

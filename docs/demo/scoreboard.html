@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+  body { background: transparent; color: #fff; }
+  .bug { position: absolute; top: 60px; left: 80px; display: flex; align-items: center; height: 84px;
+         border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.35); font-weight: 800; }
+  .team { display: flex; align-items: center; gap: 16px; padding: 0 28px; height: 100%; font-size: 36px; letter-spacing: .04em; }
+  .home { background: #1f4fd8; } .away { background: #d8321f; }
+  .chip { width: 18px; height: 44px; border-radius: 4px; background: rgba(255,255,255,.85); }
+  .score { background: #fff; color: #10131c; height: 100%; display: flex; align-items: center; padding: 0 28px;
+           font-size: 48px; gap: 14px; }
+  .score span { opacity: .35; font-weight: 500; }
+  .time { background: #10131c; height: 100%; display: flex; align-items: center; padding: 0 28px; font-size: 36px; font-weight: 600; }
+  .ticker { position: absolute; left: 0; right: 0; bottom: 70px; height: 76px; display: flex; align-items: center;
+            background: rgba(10,12,18,.82); font-size: 32px; font-weight: 500; }
+  .tag { background: #ffb13b; color: #10131c; height: 100%; display: flex; align-items: center; padding: 0 34px;
+         font-weight: 800; letter-spacing: .06em; margin-right: 34px; }
+  .ticker em { font-style: normal; color: #ffb13b; margin: 0 22px; }
+</style></head>
+<body>
+  <div class="bug">
+    <div class="team home"><div class="chip"></div>CASA</div>
+    <div class="score num">2<span>:</span>1</div>
+    <div class="team away">FORA<div class="chip"></div></div>
+    <div class="time num">67:12</div>
+  </div>
+  <div class="ticker"><div class="tag">A SEGUIR</div>Concerto de encerramento às 23:00<em>•</em>Palco principal<em>•</em>Entrada livre</div>
+</body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<!-- Backdrop used only to show the transparent overlays in the README images. -->
+<style>
+  body { background: radial-gradient(1200px 700px at 50% 110%, #3a1a5c 0%, #160b28 45%, #07050d 100%); position: relative; }
+  .beam { position: absolute; top: -200px; width: 260px; height: 1500px; transform-origin: 50% 0;
+          background: linear-gradient(rgba(255,255,255,.0), rgba(170,120,255,.28) 30%, rgba(255,255,255,0) 95%); filter: blur(18px); }
+  .b1 { left: 300px; transform: rotate(18deg); } .b2 { left: 830px; transform: rotate(-6deg); background: linear-gradient(rgba(255,255,255,0), rgba(255,170,80,.30) 30%, rgba(255,255,255,0) 95%); }
+  .b3 { left: 1380px; transform: rotate(-20deg); } .b4 { left: 1120px; transform: rotate(10deg); background: linear-gradient(rgba(255,255,255,0), rgba(80,170,255,.22) 30%, rgba(255,255,255,0) 95%); }
+  .lamp { position: absolute; top: -30px; width: 90px; height: 60px; border-radius: 50%; background: #fff; filter: blur(14px); opacity: .9; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  .stage { position: absolute; left: 260px; right: 260px; bottom: 180px; height: 26px; border-radius: 50%; background: rgba(255,180,90,.35); filter: blur(22px); }
+  .bokeh { position: absolute; border-radius: 50%; filter: blur(6px); }
+</style></head>
+<body>
+  <div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="beam b4"></div>
+  <div class="lamp" style="left:385px"></div><div class="lamp" style="left:915px"></div><div class="lamp" style="left:1465px"></div><div class="lamp" style="left:1205px"></div>
+  <div class="stage"></div><div class="floor"></div>
+  <div id="b"></div>
+  <script>
+    // deterministic "bokeh" lights
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const cols = ['255,170,80','170,120,255','80,170,255','255,90,120'];
+    for (let i = 0; i < 38; i++) {
+      const d = document.createElement('div'), z = 20 + r() * 70;
+      d.className = 'bokeh';
+      d.style.cssText = `left:${r()*1920}px;top:${380 + r()*600}px;width:${z}px;height:${z}px;background:rgba(${cols[i%4]},${.10 + r()*.25})`;
+      document.body.appendChild(d);
+    }
+  </script>
+</body></html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+  body { background: #0e1220; color: #e9ecf4; display: flex; align-items: center; justify-content: center; }
+  .wrap { display: flex; align-items: center; gap: 0; }
+  .box { width: 430px; border-radius: 26px; padding: 44px 46px; background: #171d31; border: 2px solid #2a3352; }
+  .box h2 { margin: 0 0 10px; font-size: 44px; font-weight: 800; }
+  .box p { margin: 0; font-size: 28px; line-height: 1.4; color: #aab3cc; }
+  .box .t { font-size: 22px; letter-spacing: .16em; font-weight: 700; color: #ffb13b; margin-bottom: 18px; }
+  .res { border-color: #ffb13b; }
+  .arrow { width: 210px; text-align: center; font-size: 24px; color: #8e98b8; font-weight: 600; letter-spacing: .04em; }
+  .arrow .line { height: 4px; margin: 18px 22px; background: linear-gradient(90deg, #2a3352, #ffb13b, #2a3352); border-radius: 2px; position: relative; }
+  .arrow .line:after { content: ""; position: absolute; right: -4px; top: -9px; border: 11px solid transparent; border-left-color: #ffb13b; border-right: 0; }
+  .arrow .line.back:after { right: auto; left: -4px; border-left-color: transparent; border-right: 11px solid #ffb13b; border-left: 0; }
+  h1 { position: absolute; top: 120px; left: 0; right: 0; text-align: center; margin: 0; font-size: 56px; font-weight: 800; }
+  h1 span { color: #ffb13b; }
+  .foot { position: absolute; bottom: 120px; left: 0; right: 0; text-align: center; font-size: 28px; color: #8e98b8; }
+</style></head>
+<body>
+  <h1>Como funciona o <span>Browser Arena</span></h1>
+  <div class="wrap">
+    <div class="box"><div class="t">INTERNET / FICHEIROS</div><h2>Página web</h2><p>Sites, overlays HTML, dashboards, VDO.Ninja, HTML local, SVG, PDF</p></div>
+    <div class="arrow"><div class="line"></div>carrega</div>
+    <div class="box"><div class="t">PROCESSO À PARTE</div><h2>Chromium</h2><p>BrowserArenaEngine desenha a página fora do ecrã, com transparência</p></div>
+    <div class="arrow">frames<div class="line"></div>memória partilhada<div class="line back"></div>URL, zoom, CSS…</div>
+    <div class="box res"><div class="t">RESOLUME ARENA</div><h2>Plugin FFGL</h2><p>Fonte “Browser Arena”: textura em tempo real na composição</p></div>
+  </div>
+  <div class="foot">Se a página bloquear, o Resolume continua a funcionar e o motor reinicia sozinho.</div>
+</body></html>
